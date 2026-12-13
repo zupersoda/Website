@@ -149,6 +149,12 @@ section.blk{padding-block:120px}
 @media (max-width:560px){.tie{align-items:flex-start}}
 
 /* focus statement */
+.founder-note{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:40px;max-width:760px}
+.founder-note p{color:#D6D6DC;margin:16px 0 0;font-size:15.5px;line-height:1.65}
+.founder-note p:first-child{margin-top:0}
+.founder-note p.sign{color:var(--muted);margin-top:24px}
+.founder .blk-head{margin-bottom:36px}
+@media (max-width:760px){.founder-note{padding:28px}}
 .statement{padding-block:130px}
 .statement h2{font:700 clamp(30px,4.4vw,60px)/1.08 var(--head);letter-spacing:-.028em;margin:22px 0 0;max-width:22ch;text-wrap:balance}
 .statement h2 .dim{color:var(--faint)}
@@ -217,6 +223,7 @@ textarea{resize:vertical;min-height:110px}
 .done{display:flex;flex-direction:column;justify-content:center;flex:1}
 .done .tick{width:56px;height:56px;border-radius:50%;background:var(--pink);display:grid;place-items:center;margin-bottom:8px}
 
+@media (max-width:860px){.nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}.ig-card .tag{backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5N48BQHM"></script>
@@ -281,6 +288,23 @@ textarea{resize:vertical;min-height:110px}
       <div class="label"><i></i>Our focus</div>
       <h2><span class="dim">We're not a lead-generation or content agency.</span> We work on profit.</h2>
       <p>Leads and content only matter if they end as profit. So every decision we make is measured against what you actually keep.</p>
+    </div></div>
+  </section>
+
+  <section class="blk founder" id="founder">
+    <div class="gut"><div class="max">
+      <div class="blk-head">
+        <div><div class="label"><i></i>Note from the founder</div><h2>Hi, I'm Shana.</h2></div>
+      </div>
+      <div class="founder-note">
+        <p>Thank you for considering Zuper Soda.</p>
+        <p>Zuper Soda is a very personal project to me. I always get excited and interested talking to business owners, and this is my attempt to solve the common issues faced by small to mid-sized business owners.</p>
+        <p>I started as an engineer, not a marketer. I spent two years as a Product Consultant before I moved into marketing strategy, and eventually became COO at a marketing agency. Along the way I kept seeing the same gap. Businesses doing marketing well, with nothing to show for it in their sales numbers. That gap is why Zuper Soda exists.</p>
+        <p>If you're ambitious, and confident about your product or service, you've reached the right place.</p>
+        <p>We're new. I won't pretend otherwise. But I'd rather be honest about that than pretend to be something we're not.</p>
+        <p>If that sounds like the kind of partner you want, I'd love to hear from you.</p>
+        <p class="sign">Shana Ramla, Founder</p>
+      </div>
     </div></div>
   </section>
 
@@ -420,7 +444,14 @@ textarea{resize:vertical;min-height:110px}
     if (p < .86) return 1 + (p - .58) / .28;
     return 2;
   }
+  let navH = nav.offsetHeight, ticking = false;
+  function measure(){
+    navH = nav.offsetHeight;
+    document.documentElement.style.setProperty('--nav-h', navH + 'px');
+    onScroll();
+  }
   function onScroll(){
+    ticking = false;
     const r = story.getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
     m = toM(p);
@@ -430,12 +461,12 @@ textarea{resize:vertical;min-height:110px}
       texts.forEach((t,i) => t.classList.toggle('on', i === ph));
       inds.forEach((s,i) => s.classList.toggle('on', i === ph));
     }
-    document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px');
-    nav.classList.toggle('dark', closeSec.getBoundingClientRect().top < nav.offsetHeight);
+    const dark = closeSec.getBoundingClientRect().top < navH;
+    if (dark !== nav.classList.contains('dark')) nav.classList.toggle('dark', dark);
   }
-  addEventListener('scroll', onScroll, {passive:true});
-  addEventListener('resize', onScroll);
-  onScroll();
+  addEventListener('scroll', () => { if (!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, {passive:true});
+  addEventListener('resize', measure);
+  measure();
 
   // Phone menu: links fold into a "Menu" button
   const menuBtn = document.querySelector('.menu-btn');
@@ -461,7 +492,7 @@ textarea{resize:vertical;min-height:110px}
   const clamp01 = x => Math.max(0, Math.min(1, x));
   const smooth = x => x*x*(3-2*x);
   function size(){
-    const b = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+    const b = cv.getBoundingClientRect(); dpr = Math.min(innerWidth < 860 ? 1.5 : 2, devicePixelRatio || 1);
     W = b.width; H = b.height; cv.width = W*dpr; cv.height = H*dpr;
     colors = {ink:css('--ink'), faint:css('--faint'), line:css('--line'), muted:css('--muted'), pink:css('--pink')};
     targets();
@@ -552,8 +583,13 @@ textarea{resize:vertical;min-height:110px}
       ctx.fillText('PROFIT'.split('').join(String.fromCharCode(8202)), end.x - 14, end.y + 4);
       ctx.globalAlpha = 1;
     }
-    requestAnimationFrame(draw);
+    if (storyVisible) requestAnimationFrame(draw); else running = false;
   }
+  let storyVisible = true, running = true;
+  new IntersectionObserver(es => {
+    storyVisible = es[0].isIntersecting;
+    if (storyVisible && !running){ running = true; requestAnimationFrame(draw); }
+  }, {rootMargin:'100px'}).observe(story);
   requestAnimationFrame(draw);
 
   // Instagram: paste your Behold feed URL below to show your latest posts live.
